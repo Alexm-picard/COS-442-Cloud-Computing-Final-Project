@@ -1,0 +1,70 @@
+services:
+  due_date:
+    build: ./due_date
+    ports:
+      - "5005:5005"
+    deploy:
+      replicas: 1
+    depends_on:
+      - redis_due_date
+    environment:
+      - REDIS_HOST=redis_due_date
+  priority:
+    build: ./priority
+    ports:
+      - "5006:5005"
+    deploy:
+      replicas: 1
+    depends_on:
+      - redis_priority
+    environment:
+      - REDIS_HOST=redis_priority
+  todo:
+    build: ./todo
+    ports:
+      - "5007:5005"
+    deploy:
+      replicas: 1
+    depends_on:
+      - todo_count
+      - priority
+      - due_date
+  todo_count:
+    build: ./todo_count
+    ports:
+      - "5008:5005"
+    deploy:
+      replicas: 1
+    depends_on:
+      - redis_todo
+    environment:
+      - REDIS_HOST=redis_todo
+
+  nginx:
+    image: nginx:latest
+    ports:
+      - "80:80"  # Bind host port 80 to container port 80
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf  # Mount Nginx config
+    depends_on:
+      - todo
+      - todo_count
+      - priority
+      - due_date
+  redis_todo:
+    image: "redis:alpine"
+    volumes:
+      - redis_todo_data:/data
+  redis_priority:
+    image: "redis:alpine"
+    volumes:
+      - redis_priority_data:/data
+  redis_due_date:
+    image: "redis:alpine"
+    volumes:
+      - redis_due_date_data:/data
+
+volumes:
+  redis_todo_data:
+  redis_priority_data:
+  redis_due_date_data:
